@@ -107,6 +107,27 @@ describe('Captain.deliberate', () => {
     assert.ok(['decided', 'constrained', 'stable'].includes(decision.kind));
   });
 
+  it('reports a finite avg_degree (not NaN) for an empty graph', async () => {
+    // The prior test only asserts deliberate() does not throw, but 0/0 in
+    // JS evaluates to NaN without throwing -- NaN.toFixed(2) also does not
+    // throw, so that test passes whether or not the topology specialist's
+    // division-by-zero guard is actually present. This test checks the
+    // guard's real effect: the reported avg_degree must be a finite number,
+    // since a NaN silently breaks any downstream numeric comparison against
+    // avg_degree (e.g. a threshold check would always evaluate false).
+    const captain = new Captain({ platoUrl: 'http://localhost:8847', room: 'test' });
+    await captain.init();
+
+    const decision = await captain.deliberate(graph(0, 0));
+    const topoReport = decision.deliberation.reports.find(
+      (r) => r.data && 'avg_degree' in r.data
+    );
+
+    assert.ok(topoReport, 'expected a topology specialist report');
+    assert.equal(topoReport.data.avg_degree, 0);
+    assert.ok(!Number.isNaN(topoReport.data.avg_degree));
+  });
+
   it('buildFleetGraph produces the expected V/E/C counts', () => {
     const g = buildFleetGraph(
       [{ id: 'alice' }, { id: 'bob' }, { id: 'carol' }],
