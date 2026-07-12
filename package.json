@@ -17,7 +17,8 @@
   ],
   "scripts": {
     "build": "tsc",
-    "test": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/**/*.test.mjs"
   },
   "keywords": [
     "browser",
