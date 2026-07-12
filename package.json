@@ -28,8 +28,8 @@
     "cocapn"
   ],
   "dependencies": {
-    "@cocapn/fleet-coordinate-js": "file:../fleet-coordinate-js",
-    "@cocapn/plato-client": "file:../plato-client-js"
+    "@cocapn/fleet-coordinate-js": "file:vendor/fleet-coordinate-js",
+    "@cocapn/plato-client": "file:vendor/plato-client"
   },
   "devDependencies": {
     "typescript": "^6.0.0"

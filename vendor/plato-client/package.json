@@ -1,0 +1,9 @@
+{
+  "name": "@cocapn/plato-client",
+  "version": "0.1.0",
+  "description": "Vendored minimal stub for the PLATO room protocol client. Full implementation lives in the sibling repo.",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "MIT"
+}
