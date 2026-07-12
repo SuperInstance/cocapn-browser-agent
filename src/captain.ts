@@ -159,6 +159,8 @@ export class Captain {
    * @returns Captain's decision
    */
   async deliberate(graph: FleetGraph): Promise<CaptainDecision> {
+    const startTime = Date.now();
+
     // Step 1: Check fleet state (is it stable?)
     const quick = quickCheck(graph);
     
@@ -189,7 +191,7 @@ export class Captain {
     const reports = await this.runInquiry(graph);
     
     // Step 4: Check hard constraints
-    const violations = this.checkConstraints(graph, reports);
+    const violations = this.checkConstraints(graph, reports, startTime);
     
     // Step 5: Decide
     if (violations.length > 0) {
@@ -234,7 +236,7 @@ export class Captain {
     return {
       kind: 'decided',
       action,
-      reason: this.buildReason(quick, reports),
+      reason: this.buildReason(graph, quick, reports),
       deliberation,
     };
   }
@@ -296,8 +298,15 @@ export class Captain {
           data = { beta_one: beta, detected: beta > graph.V - 2, threshold: graph.V - 2 };
           break;
         case 'topology':
-          finding = `V=${graph.V}, E=${graph.E}, C=${graph.C}. Average degree: ${(2*graph.E/graph.V).toFixed(2)}`;
-          data = { avg_degree: 2 * graph.E / graph.V };
+          {
+            const avgDegree = graph.V > 0 ? 2 * graph.E / graph.V : 0;
+            finding = `V=${graph.V}, E=${graph.E}, C=${graph.C}. Average degree: ${avgDegree.toFixed(2)}`;
+            data = { avg_degree: avgDegree };
+          }
+          break;
+        case 'scale':
+          finding = `Fleet scale: V=${graph.V} agents, E=${graph.E} trust edges`;
+          data = { scale: graph.V };
           break;
       }
       
@@ -325,7 +334,7 @@ export class Captain {
   /**
    * Check hard constraints against the current graph state.
    */
-  private checkConstraints(graph: FleetGraph, reports: SpecialistReport[]): ConstraintViolation[] {
+  private checkConstraints(graph: FleetGraph, reports: SpecialistReport[], startTime: number): ConstraintViolation[] {
     const violations: ConstraintViolation[] = [];
     
     // Emergence ceiling
@@ -350,7 +359,19 @@ export class Captain {
         });
       }
     }
-    
+
+    // Time window
+    if (this.constraints.time_window_ms !== undefined) {
+      const elapsed = Date.now() - startTime;
+      if (elapsed > this.constraints.time_window_ms) {
+        violations.push({
+          constraint: HardConstraint.TimeWindow,
+          reason: `Deliberation took ${elapsed}ms, exceeding window ${this.constraints.time_window_ms}ms`,
+          severity: 'error',
+        });
+      }
+    }
+
     return violations;
   }
 
@@ -369,13 +390,14 @@ export class Captain {
     return 'monitor';
   }
 
-  private buildReason(quick: ReturnType<typeof quickCheck>, reports: SpecialistReport[]): string {
+  private buildReason(graph: FleetGraph, quick: ReturnType<typeof quickCheck>, reports: SpecialistReport[]): string {
     const parts: string[] = [];
-    
+    const expectedRigidE = 2 * graph.V - 3;
+
     if (quick.is_rigid) {
-      parts.push(`Laman-rigid (E=${quick.beta_one + quick.threshold}=2V-3)`);
+      parts.push(`Laman-rigid (E=${graph.E}=2*${graph.V}-3=${expectedRigidE})`);
     } else {
-      parts.push(`NOT rigid (E=${quick.beta_one + quick.threshold}≠2V-3)`);
+      parts.push(`NOT rigid (E=${graph.E}≠2*${graph.V}-3=${expectedRigidE})`);
     }
     
     if (quick.emergence_detected) {
@@ -414,11 +436,11 @@ Format: JSON array of { specialist_id, finding, signal, action }`;
     try {
       const parsed = JSON.parse(text);
       if (Array.isArray(parsed)) {
-        return parsed.map((item: { specialist_id?: string; finding?: string; signal?: number; action?: string }) => ({
+        return parsed.map((item: { specialist_id?: string; finding?: string; signal?: number; action?: string; trust?: number }) => ({
           specialist_id: item.specialist_id ?? 'unknown',
           signal_strength: item.signal ?? 0.5,
           finding: item.finding ?? '',
-          data: { action: item.action },
+          data: { ...item },
           timestamp: Date.now(),
         }));
       }
