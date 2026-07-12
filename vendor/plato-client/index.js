@@ -1,21 +1,30 @@
-// TODO: production-round4 stub will be filled in the next commit
+/**
+ * Minimal vendored implementation of the PLATO room protocol client.
+ *
+ * The real @cocapn/plato-client handles the full room protocol (Node +
+ * browser). This stub only provides the surface area imported by
+ * cocapn-browser-agent so the package can build and run independently.
+ */
+
 export class PlatoRoom {
+  /**
+   * @param {{ url: string; room: string; onTile?: (tile: any) => void }} options
+   */
   constructor(options) {
-    this.options = options;
+    this.url = options.url;
+    this.room = options.room;
+    this.onTile = options.onTile;
   }
 
   async join() {
-    throw new Error('PlatoRoom.join not yet implemented');
+    // Stub: no-op. Real implementation opens the PLATO room connection.
   }
 
   async submitTile(tile) {
-    throw new Error('PlatoRoom.submitTile not yet implemented');
+    // Stub: no-op. Real implementation POSTs the tile to the PLATO room.
   }
 
   async leave() {
-    throw new Error('PlatoRoom.leave not yet implemented');
+    // Stub: no-op. Real implementation closes the room connection.
   }
 }
-
-export class TileSchema {}
-export class CaptainDecisionTile {}
