@@ -1,0 +1,9 @@
+{
+  "name": "@cocapn/fleet-coordinate-js",
+  "version": "0.1.0",
+  "description": "Vendored minimal stub for fleet-coordinate-js geometric checks. Full implementation lives in the sibling repo.",
+  "type": "module",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "MIT"
+}

@@ -6,6 +6,24 @@ Open `cocapn.ai` in Chrome and the agent is already running — using Gemini Nan
 
 ---
 
+## Honest Feature Status
+
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Build / typecheck | ✅ Implemented | `npm run build`, `npm run typecheck` |
+| Real test suite | ✅ Implemented | `npm test` runs Node's built-in test runner |
+| CI enforcement | ✅ Implemented | Build, typecheck, and tests must pass |
+| Captain deliberation (stable / decided / constrained) | ✅ Implemented | Pure geometric path works without an LLM |
+| `buildFleetGraph` | ✅ Implemented | Vendored minimal stub; full package in sibling repo |
+| P0 hard constraints: emergence ceiling, trust threshold, time window | ✅ Implemented | Enforced in `Captain.checkConstraints` |
+| P0 hard constraints: safety margin, spares, ZHC tolerance | 🚧 Stub | Config accepted but not yet enforced |
+| Cloud fallback (DeepSeek / z.ai) | ⚠️ Partial | Requires an API key; missing key now throws clearly |
+| `GeminiNanoAdapter` | ⚠️ Browser-only | Uses `navigator.ai.gemini`; reports unavailable in Node |
+| PLATO room client | 🚧 Vendored stub | `submitDecision` is wired but the vendored client is a no-op; real client in sibling repo |
+| PodiumJS / WebGPU dashboard | 🚧 Stub | Described architecture; no runtime code in this package yet |
+
+---
+
 ## Quick Start
 
 ```bash
@@ -48,7 +66,7 @@ console.log(decision);
 1. Check fleet graph state — Laman rigidity (E = 2V - 3), H¹ emergence (β₁ > V - 2)
 2. If stable → return immediately (no AI needed, pure math)
 3. If unstable → run wide inquiry (consult specialists with signal)
-4. Apply P0 hard constraints (safety, spares, trust threshold, emergence ceiling, ZHC tolerance, time window)
+4. Apply P0 hard constraints (trust threshold, emergence ceiling, time window ✅; safety, spares, ZHC tolerance 🚧)
 5. Decide, constrain, or defer
 
 **AI layer — three tiers:**
@@ -56,7 +74,7 @@ console.log(decision);
 2. **DeepSeek API** — user provides their own key, or fleet key for open use cases
 3. **z.ai GLM** — fleet's paid GLM-5 model for heavy reasoning
 
-The agent auto-selects the best available backend. No configuration needed for the happy path.
+`createAutoAdapter()` tries Gemini Nano first and falls back to a cloud provider only when a cloud config is supplied. If no backend is available and no cloud config is provided, it throws a clear error.
 
 ---
 
@@ -123,7 +141,7 @@ const captain = new Captain({
 
 await captain.init();
 
-// After deliberation, the captain submits tiles automatically
+// After deliberation, explicitly publish the decision tile to PLATO
 const decision = await captain.deliberate(graph);
 await captain.submitDecision(decision);  // → PLATO room
 ```
@@ -138,6 +156,16 @@ await captain.submitDecision(decision);  // → PLATO room
 | [`@cocapn/plato-client`](https://github.com/SuperInstance/plato-client-js) | PLATO room protocol client, Node + browser |
 
 ---
+
+## Testing
+
+```bash
+npm run typecheck   # TypeScript type check (no emit)
+npm run build       # Compile src/ to dist/
+npm test            # Node built-in test runner
+```
+
+CI runs all three steps on Node 18, 20, and 22.
 
 ## License
 

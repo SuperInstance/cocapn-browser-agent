@@ -209,6 +209,10 @@ async function completeDeepSeek(
   model: string,
   apiKey?: string
 ): Promise<AIModelResponse> {
+  if (!apiKey) {
+    throw new Error('DeepSeek API key is required');
+  }
+
   const res = await fetch('https://api.deepseek.com/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -241,6 +245,10 @@ async function completeZai(
   model: string,
   apiKey?: string
 ): Promise<AIModelResponse> {
+  if (!apiKey) {
+    throw new Error('z.ai API key is required');
+  }
+
   const res = await fetch('https://z.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
